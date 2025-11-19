@@ -1,0 +1,19 @@
+<svg width="192" height="192" viewBox="0 0 192 192" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <circle cx="96" cy="96" r="88" fill="#2563eb" stroke="#1d4ed8" stroke-width="4"/>
+
+  <!-- Athletic figure icon -->
+  <path d="M96 40C100.418 40 104 36.4183 104 32C104 27.5817 100.418 24 96 24C91.5817 24 88 27.5817 88 32C88 36.4183 91.5817 40 96 40Z" fill="white"/>
+
+  <!-- Body -->
+  <path d="M96 48V88M80 64L96 88L112 64" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Arms in running position -->
+  <path d="M80 56L72 72M112 56L120 72" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Legs in running position -->
+  <path d="M96 88L84 120M96 88L108 120" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Motion lines -->
+  <path d="M64 48L56 44M64 64L56 64M128 48L136 44M128 64L136 64" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+</svg>

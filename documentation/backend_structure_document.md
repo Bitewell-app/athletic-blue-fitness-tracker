@@ -1,179 +1,200 @@
-# Backend Structure Document
+# Backend Structure Document for Athletic-Blue Fitness Tracker
 
-This document outlines the backend architecture, hosting, and infrastructure for the **codeguide-starter** project. It uses plain language so anyone can understand how the backend is set up and how it supports the application.
+This document outlines the backend setup for the Athletic-Blue Fitness Tracker. It explains how each piece fits together in everyday terms, so anyone can understand how the system works.
 
 ## 1. Backend Architecture
 
-- **Framework and Design Pattern**
-  - We use **Next.js API Routes** to handle all server-side logic. These routes live alongside the frontend code in the same repository, making development and deployment simpler.
-  - The backend follows a **layered pattern**:
-    1. **API Layer**: Receives requests (login, registration, data fetch).  
-    2. **Service Layer**: Contains the core business logic (user validation, password hashing).  
-    3. **Data Access Layer**: Talks to the database via a simple ORM (e.g., Prisma or TypeORM).
+### Overall Design
 
-- **Scalability**
-  - Stateless API routes can scale horizontally—new instances can spin up on demand.  
-  - We can add caching or a message queue (e.g., Redis or RabbitMQ) without changing the core code.
+- The backend lives inside the same Next.js 15 project as the frontend. It uses Next.js’s App Router to expose API routes and server-side logic.  
+- We follow a **modular structure**:
+  - `/app/api` holds all API endpoints (for authentication, logging activities, fetching data).  
+  - `/db` defines the database schema and handles data access with Drizzle ORM.  
+  - `/app` and `/components` focus on UI and layout, leaving business logic in server files or route handlers.
 
-- **Maintainability**
-  - Code for each feature is grouped by route (authentication, dashboard).  
-  - A service layer separates complex logic from request handling.
+### Key Frameworks and Patterns
 
-- **Performance**
-  - Lightweight Node.js handlers keep response times low.  
-  - Future use of database connection pooling and Redis for caching repeated queries.
+- Next.js 15 (App Router) for routing, server components, and serverless functions  
+- Better Auth for secure sign-up, sign-in, and session handling  
+- Drizzle ORM for type-safe database access and migrations  
+- TypeScript throughout to catch errors early and keep data handling consistent
+
+### Scalability, Maintainability, Performance
+
+- **Scalability:** Every API route becomes a serverless function on Vercel. They auto-scale based on incoming traffic.  
+- **Maintainability:** Clear separation of API routes, database schema, and UI components. Adding new features (like a new data endpoint) only means adding a new file in `/app/api` or a new schema in `/db`.  
+- **Performance:** Server components fetch data on the server, reducing bundle size on the client. Built-in Next.js caching and incremental static regeneration ensure fast responses for frequent reads.
 
 ## 2. Database Management
 
-- **Database Choice**
-  - We recommend **PostgreSQL** for structured data and reliable transactions.  
-  - In-memory caching can be added later with **Redis** for session tokens or frequently read data.
+### Database Technology
 
-- **Data Storage and Access**
-  - Use an ORM like **Prisma** or **TypeORM** to map JavaScript/TypeScript objects to database tables.
-  - Connection pooling ensures efficient use of database connections under load.
-  - Migrations track schema changes over time, keeping development, staging, and production in sync.
+- We use a **relational database (PostgreSQL)** for reliably storing structured fitness data.  
+- Drizzle ORM sits on top of PostgreSQL, letting us define tables in TypeScript and run migrations automatically.
 
-- **Data Practices**
-  - Passwords are never stored in plain text—they are salted and hashed with **bcrypt** before saving.
-  - All outgoing data is typed and validated to prevent malformed records.
+### Data Structure and Access
+
+- Data is organized into normalized tables (e.g., users, activities, logs).  
+- All reads and writes go through Drizzle, ensuring each query is type-checked against our schema.  
+- Environment variables (in `.env`) hold database connection details. These never get checked into source control.
+
+### Data Management Practices
+
+- Schema versions are tracked in code and applied via Drizzle’s migration tool.  
+- Backups and restores happen through the managed database provider’s dashboard (e.g., AWS RDS, Supabase).  
+- Sensitive fields (like password hashes) never leave the server; our auth library handles hashing and verification.
 
 ## 3. Database Schema
 
-### Human-Readable Format
+Below is a human-readable summary, followed by SQL definitions.
 
-- **Users**
-  - **id**: Unique identifier  
-  - **email**: User’s email address (unique)  
-  - **password_hash**: Securely hashed password  
-  - **created_at**: Account creation timestamp
+### Human-Readable Schema
 
-- **Sessions**
-  - **id**: Unique session record  
-  - **user_id**: Links to a user  
-  - **token**: Random string for authentication  
-  - **expires_at**: When the token stops working  
-  - **created_at**: When the session was created
+• **users**: Each person who uses the app.  
+  – Unique ID, email, hashed password, timestamps  
 
-- **DashboardItems** *(optional for dynamic data)*
-  - **id**: Unique record  
-  - **title**: Item title  
-  - **content**: Item details  
-  - **created_at**: When the item was added
+• **activities**: Predefined or user-defined workout types.  
+  – Name (e.g., Running, Swimming), description, optional calorie burn rate per minute  
+
+• **logs**: Daily records of what the user did.  
+  – Points back to a user and an activity, records duration, calories burned, date, and when it was created  
 
 ### SQL Schema (PostgreSQL)
+
 ```sql
 -- Users table
 CREATE TABLE users (
-  id SERIAL PRIMARY KEY,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
--- Sessions table
-CREATE TABLE sessions (
-  id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id) ON DELETE CASCADE,
-  token VARCHAR(255) UNIQUE NOT NULL,
-  expires_at TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
+-- Activities table
+CREATE TABLE activities (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  description TEXT,
+  calorie_burn_rate NUMERIC(6,2), -- calories per minute
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
--- Dashboard items table
-CREATE TABLE dashboard_items (
-  id SERIAL PRIMARY KEY,
-  title TEXT NOT NULL,
-  content TEXT,
-  created_at TIMESTAMPTZ DEFAULT now()
+-- Logs table
+CREATE TABLE logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  activity_id UUID REFERENCES activities(id),
+  duration INTEGER NOT NULL,            -- in minutes
+  calories_burned INTEGER NOT NULL,
+  date DATE NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 ```  
 
 ## 4. API Design and Endpoints
 
-- **Approach**: We follow a **RESTful** style, grouping related endpoints under `/api` directories.
+We follow a RESTful approach using Next.js API routes. Each route runs as a serverless function.
 
-- **Key Endpoints**
-  - `POST /api/auth/register`  
-    • Accepts `{ email, password }`  
-    • Creates a new user and issues a session token  
-  - `POST /api/auth/login`  
-    • Accepts `{ email, password }`  
-    • Verifies credentials and returns a session token  
-  - `POST /api/auth/logout`  
-    • Invalidates the session token on the server  
-  - `GET /api/dashboard/data`  
-    • Requires a valid session  
-    • Returns user-specific data or dashboard items  
+• **Authentication (Better Auth)**
+  - `POST /api/auth/signup` → create a new user  
+  - `POST /api/auth/signin` → verify credentials and start a session  
+  - `POST /api/auth/signout` → clear the session  
 
-- **Communication**
-  - Frontend sends JSON requests; backend replies with JSON and appropriate HTTP status codes.  
-  - Protected routes check for a valid session token (in cookies or Authorization header).
+• **User Data**
+  - `GET /api/users/me` → fetch the currently logged-in user’s profile
+
+• **Activities**
+  - `GET /api/activities` → list all available activities  
+  - `POST /api/activities` → add a new activity (optional admin route)  
+
+• **Logs**
+  - `GET /api/logs?userId=<id>&from=<date>&to=<date>` → fetch a user’s logs for a date range  
+  - `POST /api/logs` → add a new activity log  
+  - `PUT /api/logs/:logId` → update an existing log  
+  - `DELETE /api/logs/:logId` → delete a log entry
+
+Each endpoint verifies the user’s session, then uses Drizzle ORM to read or write data.
 
 ## 5. Hosting Solutions
 
-- **Cloud Provider**:  
-  - **Vercel** (recommended) offers seamless Next.js deployments, auto-scaling, and built-in CDN.  
-  - Alternatively, **Netlify** or any Node.js-capable host will work.
+• **Vercel**  
+  - Runs the Next.js frontend and all API routes as serverless functions at the edge.  
+  - Automatically distributes code globally, providing fast responses worldwide.  
+  - Built-in CI/CD from Git pushes to the `main` branch.
 
-- **Benefits**
-  - **Reliability**: Global servers and failover across regions.  
-  - **Scalability**: Auto-scale serverless functions based on traffic.  
-  - **Cost-Effectiveness**: Pay-per-use model means low cost for small projects.
+• **Database (Managed PostgreSQL)**  
+  - Options include AWS RDS, Supabase, ElephantSQL, or any cloud-hosted Postgres.  
+  - Benefits: automated backups, high availability, and easy scaling.
+
+• **Docker (Local Development)**  
+  - A `docker-compose.yml` file spins up Postgres locally, matching the production schema.  
+  - Ensures every developer runs the same environment.
 
 ## 6. Infrastructure Components
 
-- **Load Balancer**
-  - Provided by the hosting platform—distributes API requests across function instances.
+• **Load Balancing and CDN**  
+  - Vercel’s global edge network handles traffic routing and static asset caching.  
 
-- **CDN (Content Delivery Network)**
-  - Vercel’s global edge network caches static assets (CSS, JS, images) for faster page loads.
+• **Caching**  
+  - Next.js leverages incremental static regeneration (ISR) for public data.  
+  - We can introduce Redis or in-memory caching for hot endpoints (e.g., frequently accessed leaderboards).
 
-- **Caching**
-  - **Redis** (optional) for session storage or caching dashboard queries to reduce database load.
+• **Environment Management**  
+  - `.env` file locally, and Vercel’s Environment Variables UI in production, keep secrets out of code.  
 
-- **Object Storage**
-  - For file uploads or backups, integrate with AWS S3 or similar services.
-
-- **Message Queue**
-  - In future, use **RabbitMQ** or **Kafka** for background tasks (e.g., email notifications).
+• **CI/CD Pipeline**  
+  - GitHub Actions (optional) can run linting, tests, and `drizzle` migrations before deploying to Vercel.
 
 ## 7. Security Measures
 
-- **Authentication & Authorization**
-  - Passwords hashed with **bcrypt** and salted.  
-  - Session tokens stored in secure, HttpOnly cookies or Authorization headers.  
-  - Protected endpoints verify tokens before proceeding.
+• **Authentication & Authorization**  
+  - Better Auth secures all sign-in/up flows and manages sessions with secure cookies.  
+  - Protected API routes reject unauthorized requests.
 
-- **Data Encryption**
-  - **HTTPS/TLS** encrypts data in transit.  
-  - Database connections use SSL to encrypt data between the app and the database.
+• **Data Encryption**  
+  - All traffic uses HTTPS/TLS.  
+  - Managed Postgres encrypts data at rest by default.
 
-- **Input Validation**
-  - Every incoming request is validated (e.g., valid email format, password length) to prevent SQL injection or other attacks.
+• **Password Handling**  
+  - Better Auth hashes and salts passwords with a strong algorithm (e.g., bcrypt or Argon2).
 
-- **Web Security Best Practices**
-  - Enable **CORS** policies to limit allowed origins.  
-  - Use **CSRF tokens** or same-site cookies to prevent cross-site requests.  
-  - Set secure headers with **Helmet** or a similar middleware.
+• **OWASP Protections**  
+  - Next.js escapes output by default to prevent XSS.  
+  - CSRF tokens are built into Better Auth or can be added to forms.  
+  - Rate limiting can be configured at the edge (via Vercel or a third-party) to protect login endpoints.
 
 ## 8. Monitoring and Maintenance
 
-- **Performance Monitoring**
-  - Integrate **Sentry** or **LogRocket** for real-time crash reporting and performance tracing.  
-  - Use Vercel’s built-in analytics to track request latencies and error rates.
+• **Performance Monitoring**  
+  - Vercel Analytics tracks response times and error rates for serverless functions.  
+  - External tools like Sentry can capture runtime exceptions and stack traces.
 
-- **Logging**
-  - Structured logs (JSON) for all API requests and errors, shipped to a log management service like **Datadog** or **Logflare**.
+• **Database Monitoring**  
+  - Use the managed Postgres dashboard to view CPU, memory, query performance, and set up alerts.  
 
-- **Health Checks**
-  - Define a `/health` endpoint that returns a 200 status if the service is up and the database is reachable.
+• **Logging**  
+  - Console logs in each API route are collected by Vercel.  
+  - For structured logs, integrate a solution like Logflare or Datadog.
 
-- **Maintenance Strategies**
-  - Automated migrations run on deploy to keep the database schema up to date.  
-  - Scheduled dependency audits and security scans (e.g., `npm audit`).
-  - Regular backups of the database (daily or weekly depending on usage).
+• **Schema Migrations & Backups**  
+  - Drizzle’s migration tooling applies schema changes in a versioned manner.  
+  - Daily backups configured on the managed database ensure point-in-time restore.
 
-## 9. Conclusion and Overall Backend Summary
+• **Regular Updates**  
+  - Keep dependencies up to date via automated tools (e.g., Dependabot).  
+  - Schedule periodic reviews of Node.js, Next.js, and database versions.
 
-The backend for **codeguide-starter** is built on Next.js API Routes and Node.js, paired with PostgreSQL for data and optional Redis for caching. It follows a clear layered architecture that keeps code easy to maintain and extend. With RESTful endpoints for authentication and data, secure practices like password hashing and HTTPS, and hosting on Vercel for scalability and global performance, this setup meets the project’s goals for a fast, secure, and developer-friendly foundation. Future enhancements—such as background job queues, advanced monitoring, or richer data models—can be added without disrupting the core structure.
+## 9. Conclusion and Summary
+
+The backend for Athletic-Blue Fitness Tracker is a modern, full-stack solution built inside Next.js 15. It combines:
+
+- A **scalable** serverless API layer on Vercel  
+- A **structured** PostgreSQL database managed by Drizzle ORM  
+- **Secure** authentication via Better Auth  
+- **Type-safe** development with TypeScript  
+
+This setup meets the goals of supporting user accounts, logging workouts, and displaying personalized dashboards. It’s designed for easy extension—just add new tables or API routes as your fitness features grow.
+
+With automated deployments, global CDN delivery, and clear separation of concerns, your team can focus on building unique fitness functionality rather than wrestling with infrastructure details.

@@ -1,90 +1,119 @@
-# Tech Stack Document
+# Tech Stack Document for `athletic-blue-fitness-tracker`
 
-This document explains the key technologies chosen for the **codeguide-starter** project. It’s written in everyday language so anyone—technical or not—can understand why each tool was picked and how it supports the application.
+This document explains, in everyday language, the chosen technologies for the Athletic Blue Fitness Tracker starter template. It describes why each tool or library was selected and how it helps you build a modern, scalable fitness-tracking web app.
 
 ## 1. Frontend Technologies
-The frontend is everything the user sees and interacts with. For this project, we’ve used:
 
-- **Next.js (App Router)**
-  - A React framework that makes page routing, server-side rendering, and API routes very simple.
-  - Enhances user experience by pre-rendering pages on the server or at build time, leading to faster initial load.
-- **React 18**
-  - The underlying library for building user interfaces with reusable components.
-  - Provides a smooth, interactive experience thanks to its virtual DOM and modern hooks.
+Our user interface is built to be fast, accessible, and easy to customize. Here’s what we use:
+
+- **Next.js 15 (App Router)**
+  - The core React framework that powers our pages and server components.
+  - Enables fast server-side rendering (SSR) and static generation of pages for snappy load times.
+
 - **TypeScript**
-  - A superset of JavaScript that adds types (labels for data).
-  - Helps catch errors early during development and makes the code easier to maintain.
-- **CSS (globals.css & theme.css)**
-  - **globals.css** applies base styles (fonts, colors, resets) across the entire app.
-  - **dashboard/theme.css** defines the look and feel specific to the dashboard area.
-  - This separation keeps styles organized and avoids accidental style conflicts.
+  - Adds static types to JavaScript, catching errors (like typos in calorie calculations) before you even run the code.
 
-By combining these tools, we have a clear structure (Next.js folders for pages and layouts), safer code (TypeScript), and flexible styling with vanilla CSS.
+- **Tailwind CSS v4**
+  - A utility-first CSS framework that lets you style elements by applying ready-made classes.
+  - Simplifies theming—just tweak your config to roll out the “athletic blue” color palette across the entire app.
+
+- **shadcn/ui**
+  - A library of accessible, pre-built React components (buttons, cards, dialogs, etc.).
+  - Components integrate seamlessly with Tailwind, so you can customize their look to match your brand.
+
+- **next-themes**
+  - Manages light and dark mode switching automatically.
+  - Stores the user’s preference so the theme persists across visits.
+
+- **Interactive Chart & Table Components**
+  - `chart-area-interactive.tsx` for rendering weekly calorie trends.
+  - `data-table.tsx` for listing recent activity logs.
+  - Both components are built with React and can be wired directly to your database data.
 
 ## 2. Backend Technologies
-The backend handles data, user accounts, and the logic behind the scenes. Our choices here are:
 
-- **Next.js API Routes**
-  - Allows us to write server-side code (`route.ts` files) alongside our frontend in the same project.
-  - Runs on Node.js, so we can handle requests like sign-up, sign-in, and data fetching in one place.
-- **Node.js Runtime**
-  - The JavaScript environment on the server that executes our API routes.
-- **bcrypt** (npm package)
-  - A library for hashing passwords securely before storing them.
-  - Ensures that even if someone got access to our data, raw passwords aren’t visible.
-- **(Optional) NextAuth.js or JWT**
-  - While this starter kit shows a custom authentication flow, it can easily integrate services like NextAuth.js for email-based login or JWT (JSON Web Tokens) for stateless sessions.
+The backend handles user accounts, data storage, and business logic securely and reliably:
 
-These components work together to receive user credentials, verify or store them securely, manage sessions or tokens, and deliver protected data back to the frontend.
+- **Better Auth**
+  - A battle-tested authentication library that manages sign-up, sign-in, password resets, and secure sessions.
+  - Ensures each user only sees their own fitness data.
+
+- **Drizzle ORM**
+  - A TypeScript-first Object-Relational Mapping tool to define database tables and queries in code.
+  - Guarantees type safety when you create, read, update, or delete fitness logs (no more mismatch between your code and your database schema).
+
+- **PostgreSQL**
+  - A powerful, open-source relational database.
+  - Stores structured data such as user profiles, activity types, timestamps, and calorie counts in tables.
+
+- **Next.js Server Components & API Routes**
+  - Fetch and manipulate data on the server for better performance and security.
+  - API routes (under `/app/api`) handle form submissions and data fetches without exposing secrets to the browser.
 
 ## 3. Infrastructure and Deployment
-Infrastructure covers where and how we host the app, as well as how changes get delivered:
 
-- **Git & GitHub**
-  - Version control system (Git) and remote hosting (GitHub) keep track of all code changes and allow team collaboration.
-- **Vercel (or Netlify)**
-  - A popular hosting service optimized for Next.js, with one-click deployments and global content delivery.
-  - Automatically rebuilds and deploys the site whenever code is pushed to the main branch.
-- **GitHub Actions (CI/CD)**
-  - Automates tasks like linting (ESLint), formatting (Prettier), and running any tests you add.
-  - Ensures that only clean, tested code goes live.
+We chose tools and platforms that make development smooth and ensure your app runs reliably in production:
 
-Together, these tools provide a reliable, scalable setup where every code change is tested and deployed quickly, with minimal manual work.
+- **Version Control: Git & GitHub**
+  - Tracks code changes, lets you work in branches, and review pull requests before merging features.
+
+- **Docker (local development)**
+  - Containers replicate the production environment on your machine, simplifying setup and avoiding "it works on my machine" issues.
+
+- **Turbopack**
+  - A high-speed build system that replaces Webpack for Next.js, drastically reducing rebuild times while you develop.
+
+- **Vercel**
+  - The recommended hosting platform for Next.js apps.
+  - Provides built-in CI/CD: every push to your GitHub repo automatically builds and deploys your app.
+  - Offers a global CDN, so your pages and assets load quickly for users everywhere.
+
+- **Environment Variables (`.env`)**
+  - Keeps secrets like database credentials and authentication keys out of your code.
+  - The provided `.env.example` shows which variables you need to supply in your own `.env` file.
 
 ## 4. Third-Party Integrations
-While this starter kit is minimal by design, it already includes or can easily add:
 
-- **bcrypt**
-  - For secure password hashing (included as an npm dependency).
-- **NextAuth.js** (optional)
-  - A full-featured authentication library supporting email/password, OAuth, and more.
-- **Sentry or LogRocket** (optional)
-  - For real-time error tracking and performance monitoring in production.
+While most of our stack is self-hosted or library-based, we rely on a few external services and tools:
 
-These integrations help extend the app’s capabilities without building every feature from scratch.
+- **Better Auth** (authentication service)
+  - Handles email delivery for sign-up confirmation or password resets (via an SMTP provider you configure).
+
+- **Vercel Analytics (optional)**
+  - If you enable it, Vercel can track page views and performance metrics without extra setup.
+
+- **Mail Provider**
+  - Any SMTP-compatible service (SendGrid, Mailgun, etc.) to send transactional emails for account verification and password resets.
 
 ## 5. Security and Performance Considerations
-We’ve baked in several measures to keep users safe and the app running smoothly:
 
-Security:
-- Passwords are never stored in plain text—bcrypt hashes them with a random salt.
-- API routes can implement CSRF protection and input validation to block malicious requests.
-- Session tokens or cookies are marked secure and HttpOnly to prevent theft via JavaScript.
+We’ve built safeguards and optimizations into the stack so your users get a secure and smooth experience:
 
-Performance:
-- Server-side rendering (SSR) and static site generation (SSG) in Next.js deliver pages faster.
-- Code splitting and lazy-loaded components ensure users only download what they need.
-- Global CSS and theme files are small and cached by the browser for quick repeat visits.
+- **Secure Authentication**
+  - Better Auth uses industry-standard hashing and session cookies to protect passwords and user sessions.
 
-These strategies work together to give users a fast, secure experience every time.
+- **Server-Side Data Fetching**
+  - Keeps your database credentials and business logic on the server, out of the browser.
+
+- **Type Safety with TypeScript & Drizzle**
+  - Prevents common bugs like mismatched field names or wrong data types in database queries.
+
+- **Input Validation** (recommended)
+  - Use a library like Zod to check that user inputs (e.g., workout duration, date) are valid before saving.
+
+- **Performance**
+  - **Turbopack** for fast incremental builds during development.
+  - **Next.js SSR & static generation** to deliver content quickly on page load.
+  - **Global CDN** via Vercel to cache assets and pages close to your users.
 
 ## 6. Conclusion and Overall Tech Stack Summary
-In building **codeguide-starter**, we chose technologies that:
 
-- Align with modern web standards (Next.js, React, TypeScript).
-- Provide a clear, file-based project structure for rapid onboarding.
-- Offer built-in support for server-side rendering, API routes, and static assets.
-- Emphasize security through password hashing, session management, and safe defaults.
-- Enable easy scaling and future enhancements via modular code and optional integrations.
+This tech stack balances modern performance, developer productivity, and ease of customization. Here’s a quick recap:
 
-This stack strikes a balance between simplicity for newcomers and flexibility for experienced teams. It accelerates development of a secure authentication flow and a polished dashboard, while leaving room to plug in databases, test suites, and advanced features as the project grows.
+- **Frontend:** Next.js 15, React, TypeScript, Tailwind CSS v4, shadcn/ui, next-themes
+- **Backend:** Better Auth, Drizzle ORM, PostgreSQL, Next.js Server Components & API Routes
+- **Infrastructure:** Git/GitHub, Docker (local), Turbopack, Vercel (CI/CD + hosting)
+- **Third-Party Services:** SMTP mail provider, optional Vercel Analytics
+- **Security & Performance:** Secure sessions, server-side data fetching, type safety, input validation, CDN caching
+
+These choices ensure you have a solid, extendable foundation for building a personalized fitness tracker—complete with secure user accounts, interactive dashboards, and a branded athletic blue theme. Happy coding!
