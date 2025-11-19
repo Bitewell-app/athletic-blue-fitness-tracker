@@ -1,0 +1,22 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <circle cx="256" cy="256" r="240" fill="#2563eb" stroke="#1d4ed8" stroke-width="8"/>
+
+  <!-- Athletic figure icon -->
+  <path d="M256 96C272.549 96 286 82.5488 286 66C286 49.4512 272.549 36 256 36C239.451 36 226 49.4512 226 66C226 82.5488 239.451 96 256 96Z" fill="white"/>
+
+  <!-- Body -->
+  <path d="M256 128V208M192 160L256 208L320 160" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Arms in running position -->
+  <path d="M192 128L160 176M320 128L352 176" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Legs in running position -->
+  <path d="M256 208L208 304M256 208L304 304" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Motion lines -->
+  <path d="M128 96L96 80M128 144L96 144M384 96L416 80M384 144L416 144" stroke="white" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- Heart pulse line to indicate fitness tracking -->
+  <path d="M160 400L192 360L224 400L256 360L288 400L320 360L352 400" stroke="#fbbf24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>
